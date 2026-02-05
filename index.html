@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GTCO Receipt Editor</title>
+    <style>
+        /* --- CORE RECEIPT STYLES --- */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #e0e0e0;
+            font-family: Arial, Helvetica, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .receipt-container {
+            width: 100%;
+            max-width: 480px;
+            min-height: 100vh;
+            background-color: #ffffff;
+            padding: 40px 30px;
+            position: relative;
+            box-sizing: border-box;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+            margin-bottom: 50px;
+        }
+
+        .watermark-1 {
+            position: absolute;
+            top: 130px;
+            left: 20px;
+            width: 150px;
+            height: 150px;
+            background-color: #fff5f2;
+            opacity: 0.8;
+            z-index: 0;
+        }
+
+        .watermark-2 {
+            position: absolute;
+            bottom: 120px;
+            right: 30px;
+            width: 140px;
+            height: 140px;
+            background-color: #fff5f2;
+            opacity: 0.8;
+            z-index: 0;
+        }
+
+        .content { position: relative; z-index: 1; }
+
+        .header {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            margin-bottom: 5px;
+            margin-top: 10px;
+        }
+
+        .logo-box {
+            width: 50px;
+            height: 50px;
+            background-color: #e34027;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            margin-bottom: 4px;
+        }
+
+        .logo-white-square {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 12px;
+            height: 12px;
+            background-color: white;
+        }
+
+        .logo-text {
+            color: white;
+            font-weight: bold;
+            font-size: 13px;
+            margin-bottom: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        .brand-text { color: #555; font-size: 9px; text-align: right; }
+
+        .receipt-title {
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+            color: #000;
+            margin-top: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #a0a0a0;
+            margin-bottom: 20px;
+        }
+
+        .detail-row {
+            margin-bottom: 14px;
+            font-size: 11.5px;
+            line-height: 1.4;
+        }
+
+        .label { color: #c76834; margin-right: 3px; font-weight: 400; }
+        .value { color: #222; font-weight: 400; }
+
+        .disclaimer-section { margin-top: 45px; }
+        
+        .disclaimer-title {
+            text-align: center;
+            font-size: 9px;
+            font-weight: bold;
+            color: #222;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .disclaimer-text {
+            font-size: 7.5px;
+            color: #111;
+            text-align: justify;
+            line-height: 1.3;
+            font-weight: 400;
+            letter-spacing: -0.1px;
+        }
+
+        .generated-text {
+            text-align: center;
+            font-size: 10px;
+            font-weight: bold;
+            margin-top: 20px;
+            color: #000;
+            padding-bottom: 20px;
+        }
+
+        /* --- UI: INVISIBLE HIT AREA --- */
+        #edit-bubble {
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            width: 80px;   /* Size of the invisible tap area */
+            height: 80px;
+            background-color: transparent; /* Completely invisible */
+            cursor: default; /* Keeps mouse pointer normal so it's not discovered */
+            z-index: 9999;
+            /* No border, no shadow, no opacity transition */
+        }
+
+        /* --- UI: EDITOR PANEL (MODAL) --- */
+        .editor-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 10000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .editor-panel {
+            background: white;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            font-family: sans-serif;
+        }
+
+        .editor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .editor-header h2 { margin: 0; font-size: 18px; color: #333; }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .form-group { margin-bottom: 15px; }
+        
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 5px;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .form-group textarea { resize: vertical; height: 80px; }
+
+        .btn-done {
+            width: 100%;
+            padding: 12px;
+            background-color: #e34027;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .editor-panel::-webkit-scrollbar { width: 6px; }
+        .editor-panel::-webkit-scrollbar-track { background: #f1f1f1; }
+        .editor-panel::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="receipt-container" id="capture-area">
+        <div class="watermark-1"></div>
+        <div class="watermark-2"></div>
+
+        <div class="content">
+            <div class="header">
+                <div class="logo-box">
+                    <div class="logo-white-square"></div>
+                    <div class="logo-text">GTCO</div>
+                </div>
+                <div class="brand-text">Guaranty Trust Nigeria</div>
+            </div>
+
+            <div class="receipt-title">Transaction Receipt</div>
+
+            <div class="detail-row">
+                <span class="label">Transaction Date:</span>
+                <span class="value" id="r-date">18 Jun 2023, 15:31 GMT+1</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="label">Reference Number:</span>
+                <span class="value" id="r-ref">REF:27610825800000040002306181531</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="label">Sender:</span>
+                <span class="value" id="r-sender">DELU SEUN DOTUN</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="label">Transaction Amount:</span>
+                <span class="value" id="r-amount">4,000NGN</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="label">Amount In Words:</span>
+                <span class="value" id="r-words">Four Thousand Naira Only.</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="label">Transaction Type:</span>
+                <span class="value" id="r-type">To Other Bank (Instant)</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="label">Receiver:</span>
+                <span class="value" id="r-receiver">GODSOWNSTORE - 8133386157 - MONIEMFB</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="label">Account Number:</span>
+                <span class="value" id="r-acc">8133386157</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="label">Receiving Bank:</span>
+                <span class="value" id="r-bank">MONIEPOINT MICROFINANCE BANK</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="label">Remarks:</span>
+                <span class="value" id="r-remarks">000013230618153118000071307201</span>
+            </div>
+
+            <div class="disclaimer-section">
+                <div class="disclaimer-title">DISCLAIMER</div>
+                <div class="disclaimer-text" id="r-disclaimer">
+                    Your transfer has been successful and the beneficiary's account will be credited. However, this does not serve as confirmation of credit into the beneficiary's account. Due to the nature of the Internet, transactions may be subject to interruption, transmission blackout, delayed transmission and incorrect data transmission.The Bank is not liable for malfunctions in communications facilities not within its control that may affect the accuracy or timeliness of messages and transactions you send.All transactions are subject to verification and our normal fraud checks
+                </div>
+            </div>
+
+            <div class="generated-text">
+                Generated from GTWorld
+            </div>
+        </div>
+    </div>
+
+    <div id="edit-bubble"></div>
+
+    <div class="editor-overlay" id="editor-overlay">
+        <div class="editor-panel">
+            <div class="editor-header">
+                <h2>Edit Details</h2>
+                <button class="close-btn" id="close-btn">&times;</button>
+            </div>
+            
+            <div class="form-group">
+                <label>Transaction Date</label>
+                <input type="text" id="in-date">
+            </div>
+
+            <div class="form-group">
+                <label>Reference Number</label>
+                <input type="text" id="in-ref">
+            </div>
+
+            <div class="form-group">
+                <label>Sender</label>
+                <input type="text" id="in-sender">
+            </div>
+
+            <div class="form-group">
+                <label>Transaction Amount (e.g. 4,000NGN)</label>
+                <input type="text" id="in-amount">
+            </div>
+
+            <div class="form-group">
+                <label>Amount In Words</label>
+                <input type="text" id="in-words">
+            </div>
+
+            <div class="form-group">
+                <label>Transaction Type</label>
+                <input type="text" id="in-type">
+            </div>
+
+            <div class="form-group">
+                <label>Receiver String</label>
+                <input type="text" id="in-receiver">
+            </div>
+
+            <div class="form-group">
+                <label>Account Number</label>
+                <input type="text" id="in-acc">
+            </div>
+
+            <div class="form-group">
+                <label>Receiving Bank</label>
+                <input type="text" id="in-bank">
+            </div>
+
+            <div class="form-group">
+                <label>Remarks</label>
+                <input type="text" id="in-remarks">
+            </div>
+
+            <div class="form-group">
+                <label>Disclaimer Text</label>
+                <textarea id="in-disclaimer"></textarea>
+            </div>
+
+            <button class="btn-done" id="done-btn">Finish Editing</button>
+        </div>
+    </div>
+
+    <script>
+        const bubble = document.getElementById('edit-bubble');
+        const overlay = document.getElementById('editor-overlay');
+        const closeBtn = document.getElementById('close-btn');
+        const doneBtn = document.getElementById('done-btn');
+
+        const fieldMap = [
+            ['r-date', 'in-date'],
+            ['r-ref', 'in-ref'],
+            ['r-sender', 'in-sender'],
+            ['r-amount', 'in-amount'],
+            ['r-words', 'in-words'],
+            ['r-type', 'in-type'],
+            ['r-receiver', 'in-receiver'],
+            ['r-acc', 'in-acc'],
+            ['r-bank', 'in-bank'],
+            ['r-remarks', 'in-remarks'],
+            ['r-disclaimer', 'in-disclaimer']
+        ];
+
+        bubble.addEventListener('click', () => {
+            fieldMap.forEach(([rId, inId]) => {
+                document.getElementById(inId).value = document.getElementById(rId).innerText;
+            });
+            overlay.style.display = 'flex';
+        });
+
+        const closeEditor = () => {
+            overlay.style.display = 'none';
+        };
+        closeBtn.addEventListener('click', closeEditor);
+        doneBtn.addEventListener('click', closeEditor);
+
+        fieldMap.forEach(([rId, inId]) => {
+            const inputEl = document.getElementById(inId);
+            const receiptEl = document.getElementById(rId);
+
+            inputEl.addEventListener('input', (e) => {
+                receiptEl.innerText = e.target.value;
+            });
+        });
+
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) {
+                closeEditor();
+            }
+        });
+    </script>
+</body>
+</html>
